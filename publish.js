@@ -378,12 +378,20 @@ function buildMemberNav(items, itemHeading, itemsSeen, linktoFn) {
                         if (docdash.static === false && method.scope === 'static') return;
                         if (docdash.private === false && method.access === 'private') return;
 
-                        itemsNav += "<li data-type='method'";
+                        var navItem = '';
+                        var navItemLink = linkto(method.longname, method.name);
+                        // var strNewLink = '.html#' + method.name;
+
+                        // navItemLink = navItemLink.replace('.html', strNewLink);
+
+                        navItem += "<li data-type='method'";
                         if(docdash.collapse)
-                            itemsNav += " style='display: none;'";
-                        itemsNav += ">";
-                        itemsNav += linkto(method.longname, method.name);
-                        itemsNav += "</li>";
+                            navItem += " style='display: none;'";
+                        navItem += ">";
+                        navItem += navItemLink;
+                        navItem += "</li>";
+
+                        itemsNav += navItem;
                     });
 
                     itemsNav += "</ul>";
@@ -444,12 +452,13 @@ function buildNav(members) {
         'Classes', 'Modules', 'Externals', 'Events', 'Namespaces', 'Mixins', 'Tutorials', 'Interfaces'
     ];
     var order = docdash.sectionOrder || defaultOrder;
+    var labels = docdash.sectionLabel || {};
     var sections = {
         Classes: buildMemberNav(members.classes, 'Classes', seen, linkto),
         Modules: buildMemberNav(members.modules, 'Modules', {}, linkto),
         Externals: buildMemberNav(members.externals, 'Externals', seen, linktoExternal),
         Events: buildMemberNav(members.events, 'Events', seen, linkto),
-        Namespaces: buildMemberNav(members.namespaces, 'Namespaces', seen, linkto),
+        Namespaces: buildMemberNav(members.namespaces, labels['Namespaces'] || 'Namespaces', seen, linkto),
         Mixins: buildMemberNav(members.mixins, 'Mixins', seen, linkto),
         Tutorials: buildMemberNav(members.tutorials, 'Tutorials', seenTutorials, linktoTutorial),
         Interfaces: buildMemberNav(members.interfaces, 'Interfaces', seen, linkto),
@@ -579,9 +588,30 @@ exports.publish = function(taffyData, opts, tutorials) {
 
     // update outdir if necessary, then create outdir
     var packageInfo = ( find({kind: 'package'}) || [] ) [0];
-    if (packageInfo && packageInfo.name) {
-        outdir = path.join( outdir, packageInfo.name, (packageInfo.version || '') );
+    if (packageInfo) {
+        var subdirs = [outdir];
+
+        if (packageInfo.name) {
+            var packageName = packageInfo.name.split('/');
+
+            if (packageName.length > 1 && docdash.scopeInOutputPath !== false) {
+                subdirs.push(packageName[0]);
+            }
+
+            if (docdash.nameInOutputPath !== false) {
+                subdirs.push((packageName.length > 1 ? packageName[1] : packageName[0]));
+            }
+        }
+
+        if (packageInfo.version && docdash.versionInOutputPath !== false) {
+            subdirs.push(packageInfo.version);
+        }
+
+        if (subdirs.length > 1) {
+            outdir = path.join.apply(null, subdirs);
+        }
     }
+    
     fs.mkPath(outdir);
 
     // copy the template's static files to outdir
@@ -708,6 +738,11 @@ exports.publish = function(taffyData, opts, tutorials) {
             [{kind: 'mainpage', readme: opts.readme, longname: (opts.mainpagetitle) ? opts.mainpagetitle : 'Main Page'}]
         ).concat(files),
     indexUrl);
+
+    // common nav generation, no need for templating here, we already have full html
+    if (docdash.commonNav) {
+        fs.writeFileSync(path.join(outdir, 'nav.inc.html'), view.nav, 'utf8');
+    }
 
     // set up the lists that we'll use to generate pages
     var classes = taffy(members.classes);

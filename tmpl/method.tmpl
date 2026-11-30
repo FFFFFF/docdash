@@ -24,13 +24,13 @@ var self = this;
     <?js } ?>
 <?js } ?>
 
-<?js= this.partial('details.tmpl', data) ?>
-
 <?js if (data.kind !== 'module' && data.description) { ?>
 <div class="description usertext">
     <?js= data.description ?>
 </div>
 <?js } ?>
+
+<?js= this.partial('details.tmpl', data) ?>
 
 <?js if (data.augments && data.alias && data.alias.indexOf('module:') === 0) { ?>
     <h5>Extends:</h5>
@@ -124,6 +124,10 @@ var self = this;
         <?js= self.partial('returns.tmpl', r) ?>
     <?js });
 } } ?>
+
+<?js if (data.response && response.length) { ?>
+    <?js= this.partial('params.tmpl', response) ?>
+<?js } ?>
 
 <?js if (data.yields && yields.length) { ?>		
 <h5>Yields:</h5>		
